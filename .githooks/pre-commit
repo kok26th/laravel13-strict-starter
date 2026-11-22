@@ -1,0 +1,21 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+STAGED_PHP=$(git diff --cached --name-only --diff-filter=ACMR -- '*.php' || true)
+STAGED_TS=$(git diff --cached --name-only --diff-filter=ACMR -- '*.ts' '*.tsx' || true)
+
+if [[ -n "$STAGED_PHP" ]]; then
+    echo "[pre-commit] Checking staged PHP files with Pint..."
+    ./vendor/bin/pint --test $STAGED_PHP
+
+    echo "[pre-commit] Running Larastan Level 8..."
+    ./vendor/bin/phpstan analyse --memory-limit=512M
+fi
+
+if [[ -n "$STAGED_TS" ]]; then
+    echo "[pre-commit] Checking TypeScript types..."
+    npm run types:check
+
+    echo "[pre-commit] Checking frontend lint & format (Vite+)..."
+    npm run lint
+fi
